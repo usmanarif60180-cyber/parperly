@@ -1,4 +1,5 @@
 "use client";
+import { historyEnabled } from "../../../packages/privacy/storage";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
@@ -223,6 +224,7 @@ export function Tool({ tool }: { tool: ToolInfo }) {
       setOutputs(result);
       setStage("Completed");
       try {
+        if (!historyEnabled(localStorage)) return;
         const key = "paperly-history-" + (user?.uid || "guest");
         const old = JSON.parse(localStorage.getItem(key) || "[]");
         localStorage.setItem(

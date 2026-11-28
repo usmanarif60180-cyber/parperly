@@ -1,4 +1,8 @@
 "use client";
+import {
+  historyEnabled,
+  privacyEvent,
+} from "../../../packages/privacy/storage";
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { getAuthClient, useApp } from "./context";
@@ -8,6 +12,7 @@ export function Account() {
   const [mode, setMode] = useState("login"),
     [email, setEmail] = useState(""),
     [password, setPassword] = useState(""),
+    [remember, setRemember] = useState(false),
     [name, setName] = useState(""),
     [busy, setBusy] = useState(false),
     [message, setMessage] = useState(""),
@@ -15,10 +20,31 @@ export function Account() {
     [history, setHistory] = useState<any[]>([]);
   const key = "paperly-history-" + (user?.uid || "guest");
   useEffect(() => {
-    try {
-      setHistory(JSON.parse(localStorage.getItem(key) || "[]"));
-    } catch {}
+    const loadHistory = () => {
+      try {
+        const saved = historyEnabled(localStorage)
+          ? JSON.parse(localStorage.getItem(key) || "[]")
+          : [];
+        setHistory(
+          Array.isArray(saved)
+            ? saved.filter(
+                (h) =>
+                  h && typeof h.tool === "string" && typeof h.at === "string",
+              )
+            : [],
+        );
+      } catch {
+        setHistory([]);
+      }
+    };
+    loadHistory();
+    window.addEventListener(privacyEvent, loadHistory);
+    window.addEventListener("storage", loadHistory);
     setName(user?.displayName || "");
+    return () => {
+      window.removeEventListener(privacyEvent, loadHistory);
+      window.removeEventListener("storage", loadHistory);
+    };
   }, [key, user]);
   async function action(kind: string) {
     setError("");
@@ -27,8 +53,15 @@ export function Account() {
     try {
       const auth = await getAuthClient();
       const f = await import("firebase/auth");
+      if (kind === "google" || kind === "submit") {
+        await f.setPersistence(
+          auth,
+          remember ? f.browserLocalPersistence : f.browserSessionPersistence,
+        );
+      }
       if (kind === "google") {
         await f.signInWithPopup(auth, new f.GoogleAuthProvider());
+        setPassword("");
       } else if (kind === "logout") {
         await f.signOut(auth);
         setPassword("");
@@ -183,6 +216,20 @@ export function Account() {
                   Create account
                 </button>
               </div>
+              <label className="field">
+                <span>
+                  <input
+                    type="checkbox"
+                    checked={remember}
+                    onChange={(e) => setRemember(e.target.checked)}
+                  />{" "}
+                  Keep me signed in on this device
+                </span>
+              </label>
+              <p className="hint">
+                Leave unchecked on shared devices. New sign-ins otherwise use
+                this tab’s browser session.
+              </p>
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
@@ -265,9 +312,10 @@ export function Account() {
         <section className="account-card">
           <h2>{t.history}</h2>
           <p className="hint">
-            Metadata saved on this browser only, under your current account. No
-            PDF content or filenames are retained. Cloud history and
-            subscriptions are not enabled.
+            History is optional and off by default. Enable it in Cookie &
+            privacy settings. Metadata is saved on this browser only. No PDF
+            content or filenames are retained. Cloud history and subscriptions
+            are not enabled.
           </p>
           {history.length ? (
             history.map((h) => (
@@ -286,8 +334,12 @@ export function Account() {
             className="btn"
             disabled={!history.length}
             onClick={() => {
-              localStorage.removeItem(key);
-              setHistory([]);
+              try {
+                localStorage.removeItem(key);
+                setHistory([]);
+              } catch {
+                setError("Browser storage is unavailable.");
+              }
             }}
           >
             {t.clear}

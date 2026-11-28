@@ -22,7 +22,12 @@ export function Providers({ children }: { children: ReactNode }) {
   useEffect(() => {
     const match = location.hash.match(/^#tool\/([a-z0-9-]+)$/);
     if (match) location.replace(asset("tools/" + match[1] + "/"));
-    setLang(localStorage.getItem("paperly-language") || "en");
+    try {
+      const language =
+        localStorage.getItem("paperly-language") === "fr" ? "fr" : "en";
+      setLang(language);
+      document.documentElement.lang = language;
+    } catch {}
     let clean: undefined | (() => void);
     let mounted = true;
     getAuthClient()
@@ -38,7 +43,9 @@ export function Providers({ children }: { children: ReactNode }) {
   }, []);
   function change(v: string) {
     setLang(v);
-    localStorage.setItem("paperly-language", v);
+    try {
+      localStorage.setItem("paperly-language", v);
+    } catch {}
     document.documentElement.lang = v;
   }
   return (
