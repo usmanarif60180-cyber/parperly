@@ -82,6 +82,15 @@ export function Account() {
           "If this address has an account, a password-reset email will arrive.",
         );
       } else if (mode === "signup") {
+        if (password.length < 12)
+          throw Object.assign(new Error("Password too short"), {
+            code: "auth/weak-password",
+          });
+        const policy = await f.validatePassword(auth, password);
+        if (!policy.isValid)
+          throw Object.assign(new Error("Password does not meet policy"), {
+            code: "auth/weak-password",
+          });
         const credential = await f.createUserWithEmailAndPassword(
           auth,
           email,
@@ -103,8 +112,9 @@ export function Account() {
           {
             "auth/invalid-credential": "Email or password is incorrect.",
             "auth/email-already-in-use":
-              "This email already has an account. Sign in or reset your password.",
-            "auth/weak-password": "Choose a stronger password.",
+              "Unable to create an account with these details. Try signing in or resetting your password.",
+            "auth/weak-password":
+              "Use at least 12 characters and meet the project password requirements.",
             "auth/invalid-email": "Enter a valid email address.",
             "auth/too-many-requests":
               "Too many attempts. Wait a few minutes and try again.",
@@ -261,7 +271,7 @@ export function Account() {
                   Password
                   <input
                     required
-                    minLength={8}
+                    minLength={mode === "signup" ? 12 : undefined}
                     type="password"
                     autoComplete={
                       mode === "signup" ? "new-password" : "current-password"

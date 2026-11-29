@@ -22,3 +22,14 @@
 - No penetration test, compliance certification, vendor telemetry suppression, processing-server deployment or private custom original-text engine was completed by this review. Apryse is still a temporary public trial, not a permanent licensed engine.
 
 References: https://firebase.google.com/docs/auth/web/auth-state-persistence and https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/frame-ancestors
+
+## Follow-up verification — 2026-11-29
+
+- Live Firebase Authentication: email enumeration protection is enabled. Password policy changed from notify/minimum 6 to require/minimum 12; forced upgrade on sign-in remains off so existing users are not locked out. Client signup checks the live policy; login no longer incorrectly imposes the signup minimum.
+- Live SDK password-policy query confirmed 12-character enforcement. A disposable synthetic identity was registered, signed in and deleted successfully. No customer account was used and no passwords/tokens were printed.
+- Authorized domains reviewed: localhost, parperly.firebaseapp.com, parperly.web.app, usmanarif60180-cyber.github.io, parperly.com and www.parperly.com. These are existing approved development/hosting domains; no new OAuth scope was added.
+- Firestore console offers Create database; no active database/rules editor was present. Storage console is gated behind a pricing upgrade and shows no bucket/rules editor. No new data service or paid plan was enabled. This does not constitute an audit of all Google Cloud buckets/IAM.
+- GitHub secret scanning and push protection were already enabled. Vulnerability alerts and automated security fixes were enabled. Weekly dependency review PRs and a read-only pull-request verification workflow were added. Pages write/OIDC permissions now belong only to the deploy job, and checkout credentials are not persisted.
+- Current tracked source scan found no private-key/service-account patterns. This is not a proof that every credential type or historical commit is clean. The approved WebViewer trial key is browser-distributed by design; Firebase browser configuration is public identification.
+- Full dependency audit reported zero known vulnerabilities. 50 automated tests plus type checks passed. Repository remains PUBLIC; changing visibility alone cannot recall previously public copies.
+- Prepared `firebase.json` and `docs/HOSTING-SECURITY-TRANSITION.md` for a tested Firebase Hosting migration with HTTP headers. These headers are NOT live on GitHub Pages. Hosting/DNS/repository-visibility changes remain pending owner confirmation and authenticated deployment setup. Account MFA, full cloud IAM, strict script CSP and an independent penetration test remain outside the verified boundary; do not describe the service as fully secure or certified.
